@@ -29,7 +29,8 @@ jobs:
           cd ~/fox_12.1
           git config --global user.name "oldindonesia02-svg"
           git config --global user.email "git@github.com"
-          repo init -u https://gitlab.com/OrangeFox/Manifest.git -b fox_12.1 --depth=1
+          export GIT_TERMINAL_PROMPT=0
+          repo init -u https://gitlab.com/OrangeFox/manifest.git -b fox_12.1 --depth=1
           repo sync -c --no-clone-bundle --no-tags -j$(nproc --all)
 
       - name: Clone Recovery Device Tree
