@@ -40,11 +40,11 @@ jobs:
         run: |
           cd ~/twrp/device/motorola/msi
           
-          # Create twrp_msi.mk
+          # Create twrp_msi.mk without missing dependencies
           cat << 'EOF' > twrp_msi.mk
           $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
           $(call inherit-product, $(SRC_TARGET_DIR)/product/base.mk)
-          $(call inherit-product, device/motorola/msi/device.mk)
+          $(call inherit-product-if-exists, device/motorola/msi/device.mk)
 
           PRODUCT_NAME := twrp_msi
           PRODUCT_DEVICE := msi
@@ -65,7 +65,8 @@ jobs:
 
           COMMON_LUNCH_CHOICES := \
               twrp_msi-eng \
-              omni_msi-eng
+              omni_msi-eng \
+              twrp_msi-userdebug
           EOF
 
       - name: Compile TWRP Recovery
@@ -73,7 +74,7 @@ jobs:
           cd ~/twrp
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
-          lunch twrp_msi-eng || lunch omni_msi-eng
+          lunch twrp_msi-eng || lunch omni_msi-eng || lunch twrp_msi-userdebug
           mka recoveryimage -j$(nproc --all) || mka bootimage -j$(nproc --all) || mka vendor_bootimage -j$(nproc --all)
 
       - name: Upload Recovery Artifacts
