@@ -40,7 +40,7 @@ jobs:
         run: |
           cd ~/twrp/device/motorola/msi
           
-          # Fix CPU variant panic (cortex-a78 -> generic)
+          # Fix CPU variant panic
           sed -i 's/TARGET_CPU_VARIANT := cortex-a78/TARGET_CPU_VARIANT := generic/g' BoardConfig.mk || true
           sed -i 's/TARGET_CPU_VARIANT := cortex-a55/TARGET_CPU_VARIANT := generic/g' BoardConfig.mk || true
           sed -i 's/TARGET_ARCH_VARIANT := armv8-a-branchprot/TARGET_ARCH_VARIANT := armv8-a/g' BoardConfig.mk || true
@@ -106,11 +106,15 @@ jobs:
           lunch twrp_msi-eng || lunch omni_msi-eng
           mka recoveryimage -j$(nproc --all) || mka bootimage -j$(nproc --all) || mka vendor_bootimage -j$(nproc --all)
 
+      - name: Prepare Artifacts For Download
+        run: |
+          mkdir -p ${{ github.workspace }}/output
+          cp -r /home/runner/twrp/out/target/product/msi/*.img ${{ github.workspace }}/output/ || true
+          cp -r /home/runner/twrp/out/target/product/msi/*.zip ${{ github.workspace }}/output/ || true
+
       - name: Upload Recovery Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: TWRP-Recovery-msi
-          path: |
-            ~/twrp/out/target/product/msi/*.img
-            ~/twrp/out/target/product/msi/*.zip
-            
+          path: ${{ github.workspace }}/output/*
+          
