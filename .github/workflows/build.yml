@@ -36,11 +36,23 @@ jobs:
         run: |
           git clone https://github.com/oldindonesia02-svg/android_device_motorola_msi-recovery.git ~/twrp/device/motorola/msi --depth=1
 
-      - name: Setup Device Makefiles
+      - name: Setup Device Makefiles & TWRP Theme
         run: |
           cd ~/twrp/device/motorola/msi
           
-          # Create twrp_msi.mk without missing dependencies
+          # Inject TWRP Theme & Screen Flags into BoardConfig
+          cat << 'EOF' >> BoardConfig.mk
+
+          # TWRP Screen & Theme Configurations
+          TW_THEME := portrait_hdpi
+          TARGET_SCREEN_WIDTH := 1080
+          TARGET_SCREEN_HEIGHT := 2400
+          TW_DEFAULT_LANGUAGE := en
+          TW_EXTRA_LANGUAGES := true
+          TW_SCREEN_BLANK_ON_BOOT := true
+          EOF
+
+          # Create twrp_msi.mk
           cat << 'EOF' > twrp_msi.mk
           $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
           $(call inherit-product, $(SRC_TARGET_DIR)/product/base.mk)
@@ -65,8 +77,7 @@ jobs:
 
           COMMON_LUNCH_CHOICES := \
               twrp_msi-eng \
-              omni_msi-eng \
-              twrp_msi-userdebug
+              omni_msi-eng
           EOF
 
       - name: Compile TWRP Recovery
@@ -74,7 +85,7 @@ jobs:
           cd ~/twrp
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
-          lunch twrp_msi-eng || lunch omni_msi-eng || lunch twrp_msi-userdebug
+          lunch twrp_msi-eng || lunch omni_msi-eng
           mka recoveryimage -j$(nproc --all) || mka bootimage -j$(nproc --all) || mka vendor_bootimage -j$(nproc --all)
 
       - name: Upload Recovery Artifacts
