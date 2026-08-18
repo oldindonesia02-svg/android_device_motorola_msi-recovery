@@ -106,15 +106,15 @@ jobs:
           lunch twrp_msi-eng || lunch omni_msi-eng
           mka recoveryimage -j$(nproc --all) || mka bootimage -j$(nproc --all) || mka vendor_bootimage -j$(nproc --all)
 
-      - name: Prepare Artifacts For Download
+      - name: Locate & Collect All Output Files
         run: |
-          mkdir -p ${{ github.workspace }}/output
-          cp -r /home/runner/twrp/out/target/product/msi/*.img ${{ github.workspace }}/output/ || true
-          cp -r /home/runner/twrp/out/target/product/msi/*.zip ${{ github.workspace }}/output/ || true
+          mkdir -p output
+          find /home/runner/twrp/out/target/product/ -type f \( -name "*.img" -o -name "*.zip" \) -exec cp {} output/ \;
+          ls -la output/
 
       - name: Upload Recovery Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: TWRP-Recovery-msi
-          path: ${{ github.workspace }}/output/*
+          path: output/
           
