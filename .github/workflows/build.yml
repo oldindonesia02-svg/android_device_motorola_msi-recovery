@@ -36,11 +36,16 @@ jobs:
         run: |
           git clone https://github.com/oldindonesia02-svg/android_device_motorola_msi-recovery.git ~/twrp/device/motorola/msi --depth=1
 
-      - name: Setup Device Makefiles & TWRP Theme
+      - name: Fix CPU Arch & Setup Makefiles
         run: |
           cd ~/twrp/device/motorola/msi
           
-          # Inject TWRP Theme & Screen Flags into BoardConfig
+          # Fix CPU variant panic (cortex-a78 -> generic)
+          sed -i 's/TARGET_CPU_VARIANT := cortex-a78/TARGET_CPU_VARIANT := generic/g' BoardConfig.mk || true
+          sed -i 's/TARGET_CPU_VARIANT := cortex-a55/TARGET_CPU_VARIANT := generic/g' BoardConfig.mk || true
+          sed -i 's/TARGET_ARCH_VARIANT := armv8-a-branchprot/TARGET_ARCH_VARIANT := armv8-a/g' BoardConfig.mk || true
+
+          # Inject TWRP Theme & Screen Config
           cat << 'EOF' >> BoardConfig.mk
 
           # TWRP Screen & Theme Configurations
@@ -50,6 +55,8 @@ jobs:
           TW_DEFAULT_LANGUAGE := en
           TW_EXTRA_LANGUAGES := true
           TW_SCREEN_BLANK_ON_BOOT := true
+          TW_INCLUDE_CRYPTO := false
+          TW_INCLUDE_REPACKTOOLS := false
           EOF
 
           # Create twrp_msi.mk
