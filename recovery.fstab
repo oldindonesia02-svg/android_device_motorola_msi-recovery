@@ -1,0 +1,13 @@
+system          /system         erofs   ro      wait,logical,first_stage_mount
+system_ext      /system_ext     erofs   ro      wait,logical,first_stage_mount
+product         /product        erofs   ro      wait,logical,first_stage_mount
+vendor          /vendor         erofs   ro      wait,logical,first_stage_mount
+odm             /odm            erofs   ro      wait,logical,first_stage_mount
+
+/dev/block/bootdevice/by-name/boot          /boot           emmc    defaults    recoveryrefresh
+/dev/block/bootdevice/by-name/vendor_boot   /vendor_boot    emmc    defaults    recoveryrefresh
+/dev/block/bootdevice/by-name/dtbo          /dtbo           emmc    defaults    recoveryrefresh
+/dev/block/bootdevice/by-name/userdata      /data           f2fs    noatime,nosuid,nodev,discard,inline_xattr,reserve_root=32768,resgid=1065,fsync_mode=nobarrier,inlinecrypt    latemount,wait,check,formattable,quota,reservedsize=128M,checkpoint=fs,fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized,keydirectory=/metadata/vold/metadata_encryption,fsverity
+/dev/block/bootdevice/by-name/metadata      /metadata       ext4    noatime,nosuid,nodev,discard,sync    wait,formattable,first_stage_mount,check
+/dev/block/bootdevice/by-name/persist       /persist        ext4    noatime,nosuid,nodev,barrier=1    wait
+/dev/block/bootdevice/by-name/misc          /misc           emmc    defaults    defaults
