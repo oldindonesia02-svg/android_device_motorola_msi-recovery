@@ -1,14 +1,14 @@
-name: OrangeFox Recovery Build
+name: TWRP Recovery Build
 
 on:
   workflow_dispatch:
 
 jobs:
   build:
-    name: Build OrangeFox by @oldindonesia02-svg
+    name: Compile TWRP Recovery by @oldindonesia02-svg
     runs-on: ubuntu-22.04
     steps:
-      - name: Clean Environment
+      - name: Maximize Disk Space
         uses: rokibhasansagar/slimhub_actions@main
 
       - name: Install Build Dependencies
@@ -23,34 +23,32 @@ jobs:
           chmod a+x ~/bin/repo
           sudo ln -sf ~/bin/repo /usr/bin/repo
 
-      - name: Initialize & Sync OrangeFox Source
+      - name: Initialize & Sync TWRP Source
         run: |
-          mkdir -p ~/fox_12.1
-          cd ~/fox_12.1
+          mkdir -p ~/twrp
+          cd ~/twrp
           git config --global user.name "oldindonesia02-svg"
           git config --global user.email "git@github.com"
-          export GIT_TERMINAL_PROMPT=0
-          repo init -u https://gitlab.com/OrangeFox/manifest.git -b fox_12.1 --depth=1
-          repo sync -c --no-clone-bundle --no-tags -j$(nproc --all)
+          repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-12.1 --depth=1
+          repo sync -c --no-clone-bundle --no-tags --force-sync -j$(nproc --all)
 
       - name: Clone Recovery Device Tree
         run: |
-          git clone https://github.com/oldindonesia02-svg/android_device_motorola_msi-recovery.git ~/fox_12.1/device/motorola/msi
+          git clone https://github.com/oldindonesia02-svg/android_device_motorola_msi-recovery.git ~/twrp/device/motorola/msi --depth=1
 
-      - name: Compile OrangeFox Recovery
+      - name: Compile TWRP Recovery
         run: |
-          cd ~/fox_12.1
+          cd ~/twrp
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
-          export FOX_USE_TWRP_RECOVERY_IMAGE_BUILDER=1
-          lunch fox_msi-eng || lunch fox_msi-userdebug
+          lunch twrp_msi-eng || lunch omni_msi-eng || lunch twrp_msi-userdebug
           mka recoveryimage -j$(nproc --all) || mka bootimage -j$(nproc --all) || mka vendor_bootimage -j$(nproc --all)
 
       - name: Upload Recovery Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: OrangeFox-Recovery-msi
+          name: TWRP-Recovery-msi
           path: |
-            ~/fox_12.1/out/target/product/msi/*.img
-            ~/fox_12.1/out/target/product/msi/*.zip
+            ~/twrp/out/target/product/msi/*.img
+            ~/twrp/out/target/product/msi/*.zip
             
