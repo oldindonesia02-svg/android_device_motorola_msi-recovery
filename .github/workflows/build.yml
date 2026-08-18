@@ -40,7 +40,7 @@ jobs:
         run: |
           cd ~/twrp/device/motorola/msi
           
-          # Fix CPU variant panic
+          # Fix CPU architecture definitions
           sed -i 's/TARGET_CPU_VARIANT := cortex-a78/TARGET_CPU_VARIANT := generic/g' BoardConfig.mk || true
           sed -i 's/TARGET_CPU_VARIANT := cortex-a55/TARGET_CPU_VARIANT := generic/g' BoardConfig.mk || true
           sed -i 's/TARGET_ARCH_VARIANT := armv8-a-branchprot/TARGET_ARCH_VARIANT := armv8-a/g' BoardConfig.mk || true
@@ -68,12 +68,15 @@ jobs:
           TW_SCREEN_BLANK_ON_BOOT := true
           TW_INCLUDE_CRYPTO := false
           TW_INCLUDE_REPACKTOOLS := false
+          BOARD_USES_RECOVERY_AS_BOOT := true
           EOF
 
-          # Create twrp_msi.mk
+          # Create proper twrp_msi.mk with TWRP core configurations
           cat << 'EOF' > twrp_msi.mk
           $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
           $(call inherit-product, $(SRC_TARGET_DIR)/product/base.mk)
+          $(call inherit-product-if-exists, vendor/twrp/config/common.mk)
+          $(call inherit-product-if-exists, vendor/omni/config/common.mk)
           $(call inherit-product-if-exists, device/motorola/msi/device.mk)
 
           PRODUCT_NAME := twrp_msi
@@ -98,19 +101,19 @@ jobs:
               omni_msi-eng
           EOF
 
-      - name: Compile TWRP Recovery
+      - name: Compile TWRP Recovery Image
         run: |
           cd ~/twrp
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
-          lunch twrp_msi-eng || lunch omni_msi-eng
-          mka recoveryimage -j$(nproc --all) || mka bootimage -j$(nproc --all) || mka vendor_bootimage -j$(nproc --all)
+          lunch twrp_msi-eng
+          mka twrp recoveryimage bootimage vendorbootimage -j$(nproc --all)
 
       - name: Locate & Collect All Output Files
         run: |
           mkdir -p output
           find /home/runner/twrp/out/target/product/ -type f \( -name "*.img" -o -name "*.zip" \) -exec cp {} output/ \;
-          ls -la output/
+          ls -lh output/
 
       - name: Upload Recovery Artifacts
         uses: actions/upload-artifact@v4
