@@ -36,12 +36,44 @@ jobs:
         run: |
           git clone https://github.com/oldindonesia02-svg/android_device_motorola_msi-recovery.git ~/twrp/device/motorola/msi --depth=1
 
+      - name: Setup Device Makefiles
+        run: |
+          cd ~/twrp/device/motorola/msi
+          
+          # Create twrp_msi.mk
+          cat << 'EOF' > twrp_msi.mk
+          $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
+          $(call inherit-product, $(SRC_TARGET_DIR)/product/base.mk)
+          $(call inherit-product, device/motorola/msi/device.mk)
+
+          PRODUCT_NAME := twrp_msi
+          PRODUCT_DEVICE := msi
+          PRODUCT_MANUFACTURER := motorola
+          PRODUCT_BRAND := Motorola
+          PRODUCT_MODEL := Moto G96
+          EOF
+
+          # Create omni_msi.mk
+          cp twrp_msi.mk omni_msi.mk
+          sed -i 's/PRODUCT_NAME := twrp_msi/PRODUCT_NAME := omni_msi/g' omni_msi.mk
+
+          # Create AndroidProducts.mk
+          cat << 'EOF' > AndroidProducts.mk
+          PRODUCT_MAKEFILES := \
+              $(LOCAL_DIR)/twrp_msi.mk \
+              $(LOCAL_DIR)/omni_msi.mk
+
+          COMMON_LUNCH_CHOICES := \
+              twrp_msi-eng \
+              omni_msi-eng
+          EOF
+
       - name: Compile TWRP Recovery
         run: |
           cd ~/twrp
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
-          lunch twrp_msi-eng || lunch omni_msi-eng || lunch twrp_msi-userdebug
+          lunch twrp_msi-eng || lunch omni_msi-eng
           mka recoveryimage -j$(nproc --all) || mka bootimage -j$(nproc --all) || mka vendor_bootimage -j$(nproc --all)
 
       - name: Upload Recovery Artifacts
