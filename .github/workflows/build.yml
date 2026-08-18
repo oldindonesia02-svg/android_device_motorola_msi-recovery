@@ -36,7 +36,7 @@ jobs:
         run: |
           git clone https://github.com/oldindonesia02-svg/android_device_motorola_msi-recovery.git ~/twrp/device/motorola/msi --depth=1
 
-      - name: Fix CPU Arch & Setup Makefiles
+      - name: Fix CPU Arch, Makefiles & A/B Partitions
         run: |
           cd ~/twrp/device/motorola/msi
           
@@ -45,8 +45,19 @@ jobs:
           sed -i 's/TARGET_CPU_VARIANT := cortex-a55/TARGET_CPU_VARIANT := generic/g' BoardConfig.mk || true
           sed -i 's/TARGET_ARCH_VARIANT := armv8-a-branchprot/TARGET_ARCH_VARIANT := armv8-a/g' BoardConfig.mk || true
 
-          # Inject TWRP Theme & Screen Config
+          # Inject A/B Partitions & TWRP Theme Config
           cat << 'EOF' >> BoardConfig.mk
+
+          # A/B Partitions Definition
+          AB_OTA_PARTITIONS += \
+              boot \
+              vendor_boot \
+              system \
+              system_ext \
+              product \
+              vendor \
+              vbmeta \
+              vbmeta_system
 
           # TWRP Screen & Theme Configurations
           TW_THEME := portrait_hdpi
