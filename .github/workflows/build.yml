@@ -36,17 +36,20 @@ jobs:
         run: |
           git clone https://github.com/oldindonesia02-svg/android_device_motorola_msi-recovery.git ~/twrp/device/motorola/msi --depth=1
 
-      - name: Fix CPU Arch, Makefiles & A/B Partitions
+      - name: Fix CPU Arch, Makefiles & GKI Partition Rules
         run: |
           cd ~/twrp/device/motorola/msi
           
-          # Fix CPU architecture definitions
+          # Fix CPU definitions
           sed -i 's/TARGET_CPU_VARIANT := cortex-a78/TARGET_CPU_VARIANT := generic/g' BoardConfig.mk || true
           sed -i 's/TARGET_CPU_VARIANT := cortex-a55/TARGET_CPU_VARIANT := generic/g' BoardConfig.mk || true
           sed -i 's/TARGET_ARCH_VARIANT := armv8-a-branchprot/TARGET_ARCH_VARIANT := armv8-a/g' BoardConfig.mk || true
 
-          # Inject A/B Partitions & TWRP Theme Config
+          # Inject GKI vendor_boot rule, A/B Partitions & TWRP Theme Config
           cat << 'EOF' >> BoardConfig.mk
+
+          # Modern GKI Recovery Partition Rule
+          BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT := true
 
           # A/B Partitions Definition
           AB_OTA_PARTITIONS += \
@@ -68,15 +71,13 @@ jobs:
           TW_SCREEN_BLANK_ON_BOOT := true
           TW_INCLUDE_CRYPTO := false
           TW_INCLUDE_REPACKTOOLS := false
-          BOARD_USES_RECOVERY_AS_BOOT := true
           EOF
 
-          # Create proper twrp_msi.mk with TWRP core configurations
+          # Create twrp_msi.mk
           cat << 'EOF' > twrp_msi.mk
           $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
           $(call inherit-product, $(SRC_TARGET_DIR)/product/base.mk)
           $(call inherit-product-if-exists, vendor/twrp/config/common.mk)
-          $(call inherit-product-if-exists, vendor/omni/config/common.mk)
           $(call inherit-product-if-exists, device/motorola/msi/device.mk)
 
           PRODUCT_NAME := twrp_msi
@@ -107,15 +108,17 @@ jobs:
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
           lunch twrp_msi-eng
-          mka twrp recoveryimage bootimage vendorbootimage -j$(nproc --all)
+          mka vendorbootimage bootimage recoveryimage -j$(nproc --all)
 
       - name: Locate & Collect All Output Files
+        if: always()
         run: |
           mkdir -p output
           find /home/runner/twrp/out/target/product/ -type f \( -name "*.img" -o -name "*.zip" \) -exec cp {} output/ \;
-          ls -lh output/
+          ls -la output/
 
       - name: Upload Recovery Artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: TWRP-Recovery-msi
